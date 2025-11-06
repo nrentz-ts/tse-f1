@@ -7,6 +7,7 @@ export interface RotatingLiveboards {
   waitTimeSeconds: number;
   maxCycles: number;
   showDebugIndicator: boolean;
+  expectedDataEvents: number;
 }
 
 export interface RotatingLiveboardsConfigProps {
@@ -21,12 +22,14 @@ const RotatingLiveboardsConfig: React.FC<RotatingLiveboardsConfigProps> = ({
   // Local state for number inputs to allow typing
   const [waitTimeInput, setWaitTimeInput] = useState<string>(rotatingLiveboards.waitTimeSeconds.toString());
   const [maxCyclesInput, setMaxCyclesInput] = useState<string>(rotatingLiveboards.maxCycles.toString());
+  const [expectedDataEventsInput, setExpectedDataEventsInput] = useState<string>((rotatingLiveboards.expectedDataEvents || 10).toString());
 
   // Update local state when props change (e.g., from settings reset)
   useEffect(() => {
     setWaitTimeInput(rotatingLiveboards.waitTimeSeconds.toString());
     setMaxCyclesInput(rotatingLiveboards.maxCycles.toString());
-  }, [rotatingLiveboards.waitTimeSeconds, rotatingLiveboards.maxCycles]);
+    setExpectedDataEventsInput((rotatingLiveboards.expectedDataEvents || 10).toString());
+  }, [rotatingLiveboards.waitTimeSeconds, rotatingLiveboards.maxCycles, rotatingLiveboards.expectedDataEvents]);
 
   const handleWaitTimeChange = (value: string) => {
     setWaitTimeInput(value);
@@ -68,6 +71,26 @@ const RotatingLiveboardsConfig: React.FC<RotatingLiveboardsConfigProps> = ({
     if (isNaN(numValue) || (numValue !== -1 && numValue < 1)) {
       // Reset to current valid value
       setMaxCyclesInput(rotatingLiveboards.maxCycles.toString());
+    }
+  };
+
+  const handleExpectedDataEventsChange = (value: string) => {
+    setExpectedDataEventsInput(value);
+    // Only update if it's a valid number >= 1
+    const numValue = parseInt(value, 10);
+    if (!isNaN(numValue) && numValue >= 1) {
+      setRotatingLiveboards({
+        ...rotatingLiveboards,
+        expectedDataEvents: numValue,
+      });
+    }
+  };
+
+  const handleExpectedDataEventsBlur = () => {
+    const numValue = parseInt(expectedDataEventsInput, 10);
+    if (isNaN(numValue) || numValue < 1) {
+      // Reset to current valid value
+      setExpectedDataEventsInput((rotatingLiveboards.expectedDataEvents || 10).toString());
     }
   };
 
@@ -124,6 +147,20 @@ const RotatingLiveboardsConfig: React.FC<RotatingLiveboardsConfigProps> = ({
             onBlur={handleMaxCyclesBlur}
           />
           <p className="text-xs text-slate-500 mt-1">Set to -1 for infinite loops, or a positive number</p>
+        </div>
+
+        <div className="flex flex-col">
+          <label className="font-bold">Expected Data Events</label>
+          <input
+            type="text"
+            inputMode="numeric"
+            pattern="[0-9]*"
+            className="border-2 border-gray-200 w-64 text-md bg-slate-50 p-1 h-8 rounded-lg"
+            value={expectedDataEventsInput}
+            onChange={(e) => handleExpectedDataEventsChange(e.target.value)}
+            onBlur={handleExpectedDataEventsBlur}
+          />
+          <p className="text-xs text-slate-500 mt-1">Number of Data events to wait for before swapping. Each visualization/widget in your liveboard fires one Data event, so set this to match the number of visualizations you have (minimum: 1)</p>
         </div>
 
         <CheckBoxInput

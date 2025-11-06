@@ -66,6 +66,7 @@ export const defaultSettings: Settings = {
     waitTimeSeconds: 10,
     maxCycles: 1,
     showDebugIndicator: false,
+    expectedDataEvents: 10,
   } as RotatingLiveboards,
   users: [
     {

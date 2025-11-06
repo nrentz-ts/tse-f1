@@ -121,8 +121,9 @@
   "rotatingLiveboards": {
     "liveboard1Id": "31861b88-268d-46cc-8071-e251b0e50ea0",
     "liveboard2Id": "31861b88-268d-46cc-8071-e251b0e50ea0",
-    "waitTimeSeconds": 5,
+    "waitTimeSeconds": 10,
     "maxCycles": -1,
-    "showDebugIndicator": false
+    "showDebugIndicator": false,
+    "expectedDataEvents": 20
   }
 }

@@ -97,6 +97,7 @@ const SettingsConfiguration: React.FC<SettingsProps> = ({
       waitTimeSeconds: 10,
       maxCycles: 1,
       showDebugIndicator: false,
+      expectedDataEvents: 10,
     }
   );
   const [style, setStyle] = useState<Style>(settings.style);
@@ -126,6 +127,7 @@ const SettingsConfiguration: React.FC<SettingsProps> = ({
         waitTimeSeconds: 10,
         maxCycles: 1,
         showDebugIndicator: false,
+        expectedDataEvents: 10,
       }
     );
   }, [settings]);
@@ -166,6 +168,7 @@ const SettingsConfiguration: React.FC<SettingsProps> = ({
         waitTimeSeconds: 10,
         maxCycles: 1,
         showDebugIndicator: false,
+        expectedDataEvents: 10,
       });
     }
   }, [

@@ -1,0 +1,14 @@
+{
+  "configs": [
+    {
+      "path": "f1.txt",
+      "name": "F1",
+      "description": "F1 branding"
+    },
+    {
+      "path": "Nexora-green.txt",
+      "name": "Nexora",
+      "description": "Nexora branding"
+    }
+  ]
+}

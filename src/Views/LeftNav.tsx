@@ -88,10 +88,11 @@ const LeftNav: React.FC<LeftNavProps> = ({
               // @ts-ignore
               const SelectedIcon: any = HeroIcons[subMenu.icon];
               
-              // Special handling for Analytics - directly load the ITIL Service Management liveboard
+              // Special handling for Analytics - directly load the first liveboard object
               if (subMenu.name === "Analytics" && subMenu.objects.length > 0) {
-                const itilObject = subMenu.objects.find(obj => obj.name === " ITIL Service Management");
-                if (itilObject) {
+                // Find the first liveboard object (or first object if no liveboard)
+                const liveboardObject = subMenu.objects.find(obj => obj.type === "liveboard") || subMenu.objects[0];
+                if (liveboardObject) {
                   return (
                     <div
                       key={index}
@@ -101,7 +102,7 @@ const LeftNav: React.FC<LeftNavProps> = ({
                       onClick={() => {
                         setWideMode(false);
                         setSelectedPage({ type: PageType.ANALYTICS_DIRECT });
-                        setThoughtSpotObject(itilObject);
+                        setThoughtSpotObject(liveboardObject);
                       }}
                     >
                       <div className="flex flex-col">

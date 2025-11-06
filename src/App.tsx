@@ -330,7 +330,7 @@ function App() {
     }
   }, [settings, setSettings]);
 
-  // Auto-load Nexora configuration on first startup
+  // Auto-load f1 configuration on first startup
   useEffect(() => {
     // Only attempt auto-loading once and only if we haven't tried before
     if (autoLoadAttempted) return;
@@ -344,13 +344,13 @@ function App() {
     
     if (isDefaultSettings) {
       setAutoLoadAttempted(true);
-      // Automatically load Nexora.txt configuration
-      GetDemo("Nexora.txt").then((nexoraConfig) => {
-        console.log("Auto-loading Nexora configuration...");
-        setSettings(nexoraConfig);
+      // Automatically load f1.txt configuration
+      GetDemo("f1.txt").then((f1Config) => {
+        console.log("Auto-loading f1 configuration...");
+        setSettings(f1Config);
       }).catch((error) => {
-        console.error("Failed to auto-load Nexora configuration:", error);
-        // Fallback to default settings if Nexora.txt fails to load
+        console.error("Failed to auto-load f1 configuration:", error);
+        // Fallback to default settings if f1.txt fails to load
         setSettings(defaultSettings);
       });
     }

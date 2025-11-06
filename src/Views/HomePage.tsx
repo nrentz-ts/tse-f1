@@ -1,7 +1,8 @@
 import React, { useState, useEffect, useRef } from "react";
 import { Page, SettingsContext, UserContext } from "../App";
 import { ThoughtSpotObject } from "../Settings/ThoughtSpotObjectConfiguration";
-import { LiveboardEmbed, useEmbedRef } from "@thoughtspot/visual-embed-sdk/react";
+import { LiveboardEmbed, useEmbedRef, HostEvent } from "@thoughtspot/visual-embed-sdk/react";
+import { EmbedEvent } from "@thoughtspot/visual-embed-sdk";
 
 interface HomePageViewProps {
   setSpotterPrompt: (prompt: string) => void;
@@ -28,11 +29,21 @@ const RotatingLiveboardsContent: React.FC<{
   const lb1PreRenderRef = useEmbedRef<typeof LiveboardEmbed>();
   const lb2PreRenderRef = useEmbedRef<typeof LiveboardEmbed>();
   
+  // Embed refs for visible liveboards (for reloading and event listening)
+  const lb1VisibleRef = useEmbedRef<typeof LiveboardEmbed>();
+  const lb2VisibleRef = useEmbedRef<typeof LiveboardEmbed>();
+  
   // State management
   const [visibleLiveboard, setVisibleLiveboard] = useState<"lb1" | "lb2">("lb1");
   const isMountedRef = useRef<boolean>(true);
   const waitTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const cycleCountRef = useRef<number>(0);
+  
+  // Refs to track data event timeouts (waiting for last Data event)
+  const lb1DataTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const lb2DataTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const waitingForLb1DataRef = useRef<boolean>(false);
+  const waitingForLb2DataRef = useRef<boolean>(false);
   
   // Pre-render both liveboards after they mount
   useEffect(() => {
@@ -56,64 +67,207 @@ const RotatingLiveboardsContent: React.FC<{
     return () => clearTimeout(timer);
   }, [lb1PreRenderRef, lb2PreRenderRef]);
   
-  // Simplified rotation cycle logic - no reload needed since everything is pre-rendered
+  // Set up event listeners for EmbedEvent.Data to detect when data loading completes
   useEffect(() => {
-    isMountedRef.current = true;
-    
-    const swapToLb2 = () => {
-      if (!isMountedRef.current) return;
-      
-      const currentCycle = cycleCountRef.current + 1;
-      console.log(`[CYCLE ${currentCycle}] Swapping to LB2`);
-      setVisibleLiveboard("lb2");
-      
-      // Schedule next swap
-      waitTimeoutRef.current = setTimeout(() => {
-        if (!isMountedRef.current) return;
-        swapToLb1();
-      }, wait_time);
-    };
-    
-    const swapToLb1 = () => {
-      if (!isMountedRef.current) return;
-      
-      const currentCycle = cycleCountRef.current + 1;
-      console.log(`[CYCLE ${currentCycle}] Swapping to LB1`);
-      setVisibleLiveboard("lb1");
-      
-      // Increment cycle count after completing one full cycle (lb1 -> lb2 -> lb1)
-      cycleCountRef.current += 1;
-      console.log(`[CYCLE ${cycleCountRef.current}] COMPLETED FULL CYCLE`);
-      
-      // Schedule next swap or stop if maxCycles reached
-      if (maxCycles === -1 || cycleCountRef.current < maxCycles) {
-        console.log(`[CYCLE ${cycleCountRef.current}] Continuing to next cycle`);
-        waitTimeoutRef.current = setTimeout(() => {
-          if (!isMountedRef.current) return;
-          swapToLb2();
-        }, wait_time);
-      } else {
-        console.log(`[CYCLE ${cycleCountRef.current}] Reached max cycles (${maxCycles}). Stopping rotation.`);
+    const handleLb1Data = () => {
+      console.log("[EVENT] LB1 Data event received, waitingForLb1Data:", waitingForLb1DataRef.current);
+      if (waitingForLb1DataRef.current && isMountedRef.current) {
+        console.log("[EVENT] LB1 Data event received, resetting 1s timer");
+        // Clear existing timeout
+        if (lb1DataTimeoutRef.current) {
+          clearTimeout(lb1DataTimeoutRef.current);
+        }
+        // Set new timeout - if no more events come in 1 second, this was the last one
+        // Data events typically fire in quick succession, so 1s is sufficient
+        lb1DataTimeoutRef.current = setTimeout(() => {
+          if (waitingForLb1DataRef.current && isMountedRef.current) {
+            console.log("[EVENT] LB1 last Data event received, swapping to LB1");
+            waitingForLb1DataRef.current = false;
+            setVisibleLiveboard("lb1");
+            // Increment cycle count after completing one full cycle (lb1 -> lb2 -> lb1)
+            cycleCountRef.current += 1;
+            console.log(`[CYCLE ${cycleCountRef.current}] COMPLETED FULL CYCLE`);
+            
+            // Schedule next swap or stop if maxCycles reached
+            if (maxCycles === -1 || cycleCountRef.current < maxCycles) {
+              console.log(`[CYCLE ${cycleCountRef.current}] Continuing to next cycle`);
+              waitTimeoutRef.current = setTimeout(() => {
+                if (!isMountedRef.current) return;
+                // Reload LB2 and wait for data
+                if (lb2VisibleRef.current) {
+                  console.log("[CYCLE] Reloading LB2");
+                  waitingForLb2DataRef.current = true;
+                  lb2VisibleRef.current.trigger(HostEvent.Reload).catch((err) => {
+                    console.error("Error reloading LB2:", err);
+                    waitingForLb2DataRef.current = false;
+                    setVisibleLiveboard("lb2");
+                  });
+                }
+              }, wait_time);
+            } else {
+              console.log(`[CYCLE ${cycleCountRef.current}] Reached max cycles (${maxCycles}). Stopping rotation.`);
+            }
+          }
+        }, 1000);
       }
     };
     
-    // Start the rotation cycle after initial wait
-    console.log("[INIT] Starting rotation - initial wait", wait_time, "ms before first cycle");
-    const initialTimeout = setTimeout(() => {
-      console.log("[INIT] Starting CYCLE 1");
-      swapToLb2();
-    }, wait_time);
+    const handleLb2Data = () => {
+      console.log("[EVENT] LB2 Data event received, waitingForLb2Data:", waitingForLb2DataRef.current);
+      if (waitingForLb2DataRef.current && isMountedRef.current) {
+        console.log("[EVENT] LB2 Data event received, resetting 1s timer");
+        // Clear existing timeout
+        if (lb2DataTimeoutRef.current) {
+          clearTimeout(lb2DataTimeoutRef.current);
+        }
+        // Set new timeout - if no more events come in 1 second, this was the last one
+        // Data events typically fire in quick succession, so 1s is sufficient
+        lb2DataTimeoutRef.current = setTimeout(() => {
+          if (waitingForLb2DataRef.current && isMountedRef.current) {
+            console.log("[EVENT] LB2 last Data event received, swapping to LB2");
+            waitingForLb2DataRef.current = false;
+            setVisibleLiveboard("lb2");
+            // Schedule next swap after wait_time
+            waitTimeoutRef.current = setTimeout(() => {
+              if (!isMountedRef.current) return;
+              // Reload LB1 and wait for data
+              if (lb1VisibleRef.current) {
+                console.log("[CYCLE] Reloading LB1");
+                waitingForLb1DataRef.current = true;
+                lb1VisibleRef.current.trigger(HostEvent.Reload).catch((err) => {
+                  console.error("Error reloading LB1:", err);
+                  waitingForLb1DataRef.current = false;
+                  setVisibleLiveboard("lb1");
+                });
+              }
+            }, wait_time);
+          }
+        }, 1000);
+      }
+    };
+    
+    // Set up listeners when refs become available
+    const setupListeners = () => {
+      if (lb1VisibleRef.current) {
+        console.log("[SETUP] Setting up LB1 Data event listener");
+        lb1VisibleRef.current.on(EmbedEvent.Data, handleLb1Data);
+      }
+      if (lb2VisibleRef.current) {
+        console.log("[SETUP] Setting up LB2 Data event listener");
+        lb2VisibleRef.current.on(EmbedEvent.Data, handleLb2Data);
+      }
+    };
+    
+    // Try immediately, then retry after a delay
+    setupListeners();
+    const timer = setTimeout(() => {
+      console.log("[SETUP] Retrying listener setup");
+      setupListeners();
+    }, 1000);
+    
+    return () => {
+      clearTimeout(timer);
+      // Cleanup event listeners
+      if (lb1VisibleRef.current) {
+        lb1VisibleRef.current.off(EmbedEvent.Data, handleLb1Data);
+      }
+      if (lb2VisibleRef.current) {
+        lb2VisibleRef.current.off(EmbedEvent.Data, handleLb2Data);
+      }
+      // Cleanup timeouts
+      if (lb1DataTimeoutRef.current) {
+        clearTimeout(lb1DataTimeoutRef.current);
+      }
+      if (lb2DataTimeoutRef.current) {
+        clearTimeout(lb2DataTimeoutRef.current);
+      }
+    };
+  }, [wait_time, maxCycles]);
+  
+  // Rotation cycle logic: reload hidden liveboard, wait for last Data event, then swap
+  useEffect(() => {
+    isMountedRef.current = true;
+    let retryTimeout: NodeJS.Timeout | null = null;
+    let initialTimeout: NodeJS.Timeout | null = null;
+    let retryCount = 0;
+    const maxRetries = 20; // Maximum 10 seconds of retries (20 * 500ms)
+    
+    // Wait for refs to be ready before starting rotation
+    const startRotation = () => {
+      if (!lb1VisibleRef.current || !lb2VisibleRef.current) {
+        retryCount++;
+        if (retryCount >= maxRetries) {
+          console.error("[INIT] Refs not available after max retries, starting anyway");
+          // Start anyway - refs might become available later
+          initialTimeout = setTimeout(() => {
+            if (lb2VisibleRef.current) {
+              console.log("[INIT] Starting CYCLE 1 - reloading LB2");
+              waitingForLb2DataRef.current = true;
+              lb2VisibleRef.current.trigger(HostEvent.Reload).catch((err) => {
+                console.error("Error reloading LB2:", err);
+                waitingForLb2DataRef.current = false;
+                if (isMountedRef.current) {
+                  setVisibleLiveboard("lb2");
+                }
+              });
+            }
+          }, wait_time);
+          return;
+        }
+        console.log(`[INIT] Refs not ready yet, retrying... (${retryCount}/${maxRetries})`);
+        retryTimeout = setTimeout(startRotation, 500);
+        return;
+      }
+      
+      console.log("[INIT] Refs ready, starting rotation");
+      // Start the rotation cycle after initial wait
+      console.log("[INIT] Starting rotation - initial wait", wait_time, "ms before first cycle");
+      initialTimeout = setTimeout(() => {
+        console.log("[INIT] Starting CYCLE 1 - reloading LB2");
+        // Reload LB2 while it's hidden, then wait for last Data event
+        if (lb2VisibleRef.current) {
+          console.log("[INIT] Setting waitingForLb2Data to true");
+          waitingForLb2DataRef.current = true;
+          console.log("[INIT] Triggering LB2 reload");
+          lb2VisibleRef.current.trigger(HostEvent.Reload).catch((err) => {
+            console.error("Error reloading LB2:", err);
+            waitingForLb2DataRef.current = false;
+            // If reload fails, swap anyway
+            if (isMountedRef.current) {
+              setVisibleLiveboard("lb2");
+            }
+          });
+        } else {
+          console.error("[INIT] LB2 ref not available");
+        }
+      }, wait_time);
+    };
+    
+    // Wait a bit longer before starting to ensure refs are set
+    const delayedStart = setTimeout(() => {
+      startRotation();
+    }, 2000);
     
     return () => {
       isMountedRef.current = false;
+      clearTimeout(delayedStart);
+      if (retryTimeout) {
+        clearTimeout(retryTimeout);
+      }
       if (initialTimeout) {
         clearTimeout(initialTimeout);
       }
       if (waitTimeoutRef.current) {
         clearTimeout(waitTimeoutRef.current);
       }
+      if (lb1DataTimeoutRef.current) {
+        clearTimeout(lb1DataTimeoutRef.current);
+      }
+      if (lb2DataTimeoutRef.current) {
+        clearTimeout(lb2DataTimeoutRef.current);
+      }
     };
-  }, [wait_time, maxCycles]);
+  }, [wait_time]);
   
   return (
     <div className="min-h-screen" style={{ backgroundColor: settings.style.backgroundColor }}>
@@ -173,6 +327,7 @@ const RotatingLiveboardsContent: React.FC<{
                 }}
               >
                 <LiveboardEmbed
+                  ref={lb1VisibleRef}
                   liveboardId={lb1}
                   frameParams={{ width: "100%", height: "600px" }}
                   isLiveboardCompactHeaderEnabled={true}
@@ -195,6 +350,7 @@ const RotatingLiveboardsContent: React.FC<{
                 }}
               >
                 <LiveboardEmbed
+                  ref={lb2VisibleRef}
                   liveboardId={lb2}
                   frameParams={{ width: "100%", height: "600px" }}
                   isLiveboardCompactHeaderEnabled={true}

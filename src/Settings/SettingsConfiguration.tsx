@@ -32,6 +32,9 @@ import SimpleFullAppConfig, {
 import OtherSettingsConfiguration, {
   OtherSettings,
 } from "./OtherSettingsConfiguration";
+import RotatingLiveboardsConfig, {
+  RotatingLiveboards,
+} from "./StandardMenus/RotatingLiveboardsConfig";
 
 export interface Settings {
   name: string;
@@ -49,6 +52,7 @@ export interface Settings {
   simpleFullApp: SimpleFullApp;
   users: User[];
   otherSettings: OtherSettings;
+  rotatingLiveboards: RotatingLiveboards;
 }
 interface SettingsProps {
   settings: Settings;
@@ -86,8 +90,45 @@ const SettingsConfiguration: React.FC<SettingsProps> = ({
   const [otherSettings, setOtherSettings] = useState<OtherSettings>(
     settings.otherSettings
   );
+  const [rotatingLiveboards, setRotatingLiveboards] = useState<RotatingLiveboards>(
+    settings.rotatingLiveboards || {
+      liveboard1Id: "31861b88-268d-46cc-8071-e251b0e50ea0",
+      liveboard2Id: "6c30ad69-bbd8-47e2-8057-d15e0cc928e2",
+      waitTimeSeconds: 10,
+      maxCycles: 1,
+      showDebugIndicator: false,
+    }
+  );
   const [style, setStyle] = useState<Style>(settings.style);
   const [users, setUsers] = useState<User[]>(settings.users);
+
+  /* Sync local state when settings prop changes (e.g., when importing settings) */
+  useEffect(() => {
+    setName(settings.name);
+    setTSURL(settings.TSURL);
+    setTsFlags(settings.tsFlags);
+    setLogo(settings.logo);
+    setHomeImage(settings.homeImage);
+    setSubMenus(settings.subMenus || []);
+    setHomePage(settings.homePage);
+    setMyReports(settings.myReports);
+    setFavorites(settings.favorites);
+    setStyle(settings.style);
+    setUsers(settings.users || []);
+    setSimpleSearch(settings.simpleSearch);
+    setSimpleSpotter(settings.simpleSpotter);
+    setSimpleFullApp(settings.simpleFullApp);
+    setOtherSettings(settings.otherSettings);
+    setRotatingLiveboards(
+      settings.rotatingLiveboards || {
+        liveboard1Id: "31861b88-268d-46cc-8071-e251b0e50ea0",
+        liveboard2Id: "6c30ad69-bbd8-47e2-8057-d15e0cc928e2",
+        waitTimeSeconds: 10,
+        maxCycles: 1,
+        showDebugIndicator: false,
+      }
+    );
+  }, [settings]);
 
   /* Set default values if settings are not provided, or are out of date */
   useEffect(() => {
@@ -118,15 +159,26 @@ const SettingsConfiguration: React.FC<SettingsProps> = ({
     if (!users) {
       setUsers([]);
     }
+    if (!rotatingLiveboards) {
+      setRotatingLiveboards({
+        liveboard1Id: "31861b88-268d-46cc-8071-e251b0e50ea0",
+        liveboard2Id: "6c30ad69-bbd8-47e2-8057-d15e0cc928e2",
+        waitTimeSeconds: 10,
+        maxCycles: 1,
+        showDebugIndicator: false,
+      });
+    }
   }, [
     simpleSpotter,
     simpleSearch,
     simpleFullApp,
     users,
+    rotatingLiveboards,
     setSimpleSpotter,
     setSimpleSearch,
     setSimpleFullApp,
     setUsers,
+    setRotatingLiveboards,
   ]);
 
   /* Function to open settings file from user prompt */
@@ -164,6 +216,7 @@ const SettingsConfiguration: React.FC<SettingsProps> = ({
       simpleSpotter,
       simpleFullApp,
       otherSettings,
+      rotatingLiveboards,
     });
   };
   /* Function to save settings to file */
@@ -171,11 +224,30 @@ const SettingsConfiguration: React.FC<SettingsProps> = ({
     var a: any = document.getElementById("saveButton");
     if (a) {
       console.log("saving");
-      var file = new Blob([JSON.stringify(settings)], { type: "json" });
+      // Use current state values to ensure all settings including rotatingLiveboards are included
+      const currentSettings: Settings = {
+        name,
+        TSURL,
+        tsFlags,
+        logo,
+        homeImage,
+        subMenus,
+        style,
+        homePage,
+        myReports,
+        favorites,
+        users,
+        simpleSearch,
+        simpleSpotter,
+        simpleFullApp,
+        otherSettings,
+        rotatingLiveboards,
+      };
+      var file = new Blob([JSON.stringify(currentSettings, null, 2)], { type: "json" });
       const url = URL.createObjectURL(file);
       const link = document.createElement("a");
       link.href = url;
-      link.download = settings.name;
+      link.download = name || "settings";
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -427,6 +499,10 @@ const SettingsConfiguration: React.FC<SettingsProps> = ({
               <OtherSettingsConfiguration
                 otherSettings={otherSettings}
                 setOtherSettings={setOtherSettings}
+              />
+              <RotatingLiveboardsConfig
+                rotatingLiveboards={rotatingLiveboards}
+                setRotatingLiveboards={setRotatingLiveboards}
               />
             </div>
           </div>

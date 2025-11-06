@@ -9,6 +9,7 @@ import { customCssInterface } from "@thoughtspot/visual-embed-sdk/lib/src/types"
 import { SimpleSpotter } from "../Settings/StandardMenus/SimpleSpotterConfig";
 import { SimpleSearch } from "../Settings/StandardMenus/SimpleSearchConfig";
 import { SimpleFullApp } from "../Settings/StandardMenus/SimpleFullAppConfig";
+import { RotatingLiveboards } from "../Settings/StandardMenus/RotatingLiveboardsConfig";
 
 export const defaultSettings: Settings = {
   name: "ThoughtSpot Demo Builder",
@@ -59,6 +60,13 @@ export const defaultSettings: Settings = {
     icon: "HiViewGrid",
     worksheet: "",
   } as SimpleFullApp,
+  rotatingLiveboards: {
+    liveboard1Id: "31861b88-268d-46cc-8071-e251b0e50ea0",
+    liveboard2Id: "6c30ad69-bbd8-47e2-8057-d15e0cc928e2",
+    waitTimeSeconds: 10,
+    maxCycles: 1,
+    showDebugIndicator: false,
+  } as RotatingLiveboards,
   users: [
     {
       name: "Admin",

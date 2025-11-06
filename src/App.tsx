@@ -46,11 +46,6 @@ import SimpleSpotterView from "./Views/ThoughtSpotEmbeds/SimpleSpotterView";
 import SimpleSearchView from "./Views/ThoughtSpotEmbeds/SimpleSearchView";
 import SimpleFullAppView from "./Views/ThoughtSpotEmbeds/FullAppView";
 import PresentMode from "./Views/Popups/PresentMode";
-import { ChatIcon } from "./Views/BodylessSpotter/Chat/Icon";
-import { Chat } from "./Views/BodylessSpotter/Chat/Chat";
-import { Thread } from "./Views/BodylessSpotter/Services/chat-service-completions";
-import { useStore } from "./Views/BodylessSpotter/Store";
-import { CloseButton } from "./Settings/Inputs/InputMenus";
 import { Settings } from "./Settings/SettingsConfiguration";
 
 /*  Main Application Component
@@ -143,44 +138,10 @@ function App() {
   const liveboardEmbedRef = useEmbedRef<typeof LiveboardEmbed>();
   const spotterEmbedRef = useEmbedRef<typeof SpotterEmbed>();
 
-  const [showChat, setShowChat] = useState<boolean>(false);
-  const threadRef = useRef<Thread>();
-  const clearMessages = useStore((state: any) => state.clearMessages);
-
   // Function to move the spotter embed to the front or back of the page
   const updateSpotterVisibility = useCallback(() => {
     // Pre-render functionality removed - spotter visibility handled by component state
   }, [showSpotter]);
-
-  const startNewThread = useCallback(() => {
-    if (!isLoggedIn) return;
-    if (selectedPage?.subMenu?.worksheet) {
-      threadRef.current = new Thread(
-        selectedPage?.subMenu?.worksheet,
-        settings.TSURL
-      );
-    } else {
-      threadRef.current = new Thread(
-        settings.subMenus[0]?.worksheet,
-        settings.TSURL
-      );
-    }
-    clearMessages();
-  }, [
-    isLoggedIn,
-    selectedPage?.subMenu?.worksheet,
-    settings.TSURL,
-    settings.subMenus,
-    clearMessages,
-  ]);
-
-  useEffect(() => {
-    startNewThread();
-  }, [showChat, startNewThread]);
-  useEffect(() => {
-    setSpotterLoaded(false);
-    startNewThread();
-  }, [selectedPage?.subMenu, startNewThread]);
 
   // Pre-render functionality removed - search navigation handled by component state
   // Function to reload the page when the user changes
@@ -686,80 +647,6 @@ function App() {
                   : ""
               }
             />
-          )}
-          {isLoggedIn && !presentModeVisible && (
-            <>
-              {!showChat ? (
-                <div
-                  style={{
-                    display: "flex",
-                    position: "fixed",
-                    bottom: 24,
-                    right: 24,
-                    zIndex: 9999,
-                    width: 64,
-                    height: 64,
-                  }}
-                >
-                  <div
-                    className="p-4"
-                    style={{
-                      width: 64,
-                      height: 64,
-                      borderRadius: 100,
-                      backgroundColor:
-                        settings.style.headerColor !== "#ffffff"
-                          ? settings.style.headerColor
-                          : settings.style.userIconColor,
-                    }}
-                  >
-                    <div
-                      className="hover:cursor-pointer"
-                      onClick={() => setShowChat(true)}
-                    >
-                      <ChatIcon />
-                    </div>
-                  </div>
-                </div>
-              ) : (
-                <div
-                  className=" bg-white border-2 shadow-md align-center flex-col"
-                  style={{
-                    display: "flex",
-                    position: "fixed",
-                    bottom: 24,
-                    right: 24,
-                    zIndex: 9999,
-                    height: "calc(100vh - 8rem)",
-                    width: 600,
-                    borderRadius: 10,
-                  }}
-                >
-                  <div
-                    className="flex align-center items-center justify-between p-4 py-6"
-                    style={{
-                      height: "2rem",
-                      background: settings.style.headerColor,
-                      borderTopLeftRadius: 10,
-                      borderTopRightRadius: 10,
-                    }}
-                  >
-                    <div className="font-bold" style={{ color: "white" }}>
-                      {settings.otherSettings?.bodyLessSpotterName
-                        ? settings.otherSettings?.bodyLessSpotterName
-                        : "My Analytics Assistant"}
-                    </div>
-                    <CloseButton onClick={() => setShowChat(false)} />
-                  </div>
-                  <div
-                    className="p-4 hover:cursor-pointer"
-                    style={{ height: "calc(100vh - 12rem)" }}
-                  >
-                    <Chat className="chat-container" threadRef={threadRef} />
-                  </div>
-                </div>
-              )}
-            </>
           )}
         </UserContext.Provider>
       </SettingsContext.Provider>
